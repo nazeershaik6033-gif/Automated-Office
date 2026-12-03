@@ -58,7 +58,7 @@ function pack(since){since=+since||0;return userDocs().filter(d=>!since||d.t>sin
 function merge(list){if(!Array.isArray(list)||!list.length)return 0;const L=userDocs();const hs=new Set(L.map(d=>d.h));let n=0;
   for(const d of list){if(!d||!d.c||!Array.isArray(d.w)||hs.has(d.h))continue;L.push(d);hs.add(d.h);n++}if(n){L.sort((a,b)=>(a.t||0)-(b.t||0));lsSet(UK,L.slice(-400));IDX=null}return n}
 /* travels with the sync file and the backup */
-if(typeof ndRestore==='function'){const _r=ndRestore;const w=async function(f){const t=await f.text();await _r(new File([t],f.name,{type:'application/json'}));try{const j=JSON.parse(t);if(j&&j.learnDocs)merge(j.learnDocs)}catch(e){}};w.__mm=_r.__mm;ndRestore=w;try{histRestore=w}catch(e){}}
+/* learned notings travel in every backup, Excel backup and sync file through nd-sync.js (ndBackup / ndMerge) */
 
 /* ---------------- PF a/c number: the member's own ---------------- */
 const PFRX=[/\b([A-Z]{5}\d{17})\b/g,/\b([A-Z]{2}\/?[A-Z]{3}\/\d{1,7}(?:\/\d{1,7}){1,2})\b/g,/\b([A-Z]{2}\/\d{2,7}\/\d{1,7})\b/g];

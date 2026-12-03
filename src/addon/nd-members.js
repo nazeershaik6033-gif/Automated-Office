@@ -125,7 +125,7 @@ function profile(key,rows){const f=[];for(const [lab,rx] of PF){const vals=[];
 
 /* ---------------- UI ---------------- */
 const CSS=`
-#vMem{overflow:auto}
+#vMx{overflow:auto}
 .mm{max-width:980px;margin:0 auto;padding:18px 18px 40px}
 .mm-sb{display:flex;align-items:center;gap:0;background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:4px 4px 4px 14px;box-shadow:0 6px 22px rgba(20,40,80,.07);position:sticky;top:0;z-index:4}
 .mm-sb:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
@@ -171,8 +171,8 @@ const CSS=`
 @media(max-width:900px){.mm{padding:12px 12px 30px}.mm-sb{top:0}.mm-grid{grid-template-columns:1fr 1fr}.mm-kv{grid-template-columns:1fr}.mm-nm{font-size:19px}}
 `;
 let LASTQ='';
-function view(){if(q('#vMem'))return;const st=document.createElement('style');st.id='mm-css';st.textContent=CSS;document.head.appendChild(st);
-  const sec=document.createElement('section');sec.className='view';sec.id='vMem';
+function view(){if(q('#vMx'))return;const st=document.createElement('style');st.id='mm-css';st.textContent=CSS;document.head.appendChild(st);
+  const sec=document.createElement('section');sec.className='view';sec.id='vMx';
   sec.innerHTML=`<div class="mm"><div class="mm-sb"><span class="mm-pre" id="mmPre" title="Default establishment – change below"></span><input id="mmQ" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="787 · 4566/787 · UAN · name" aria-label="Member number, UAN or name"><button class="btn pri" type="button" id="mmGo">Search</button></div>
     <div class="mm-rec" id="mmRec"></div><div id="mmOut"></div>
     <details class="mm-files" id="mmFiles"><summary id="mmFS"></summary><div id="mmFL"></div>
@@ -187,7 +187,7 @@ function view(){if(q('#vMem'))return;const st=document.createElement('style');st
   q('#mmE').onchange=e=>{const v=digits(e.target.value);if(v){lsSet(CK,Object.assign(cfg(),{estb:String(+v)}));draw();search(q('#mmQ').value,false)}};
   q('#mmR').onchange=e=>{const v=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,5);if(v.length===5){lsSet(CK,Object.assign(cfg(),{reg:v}));draw()}};
   draw()}
-function draw(){if(!q('#vMem'))return;const c=cfg();q('#mmPre').textContent=`${c.reg}/${c.estb}/`;
+function draw(){if(!q('#vMx'))return;const c=cfg();q('#mmPre').textContent=`${c.reg}/${c.estb}/`;
   const nRows=BOOKS.reduce((a,b)=>a+b.sheets.reduce((x,s)=>x+s.rows.length,0),0);
   q('#mmFS').textContent=`📂 Excel files (${BOOKS.length}) · ${IX?IX.by.size-[...IX.by.keys()].filter(k=>k[0]==='?').length:0} members · ${nRows} rows`;
   q('#mmFL').innerHTML=BOOKS.length?BOOKS.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(b=>`<div class="mm-fl"><div><b>${h(b.name)}<span class="mm-tag">${b.src==='folder'?'PC folder · auto':b.src==='sync'?'from sync':'added'}</span></b><span>${b.sheets.map(s=>`${h(s.name)} (${s.rows.length})`).join(' · ')}<br>file saved ${h(when(b.lastModified))} · read ${h(when(b.importedAt))}</span></div><button class="btn" type="button" data-rm="${h(b.id)}" aria-label="Remove ${h(b.name)}">✕</button></div>`).join(''):'<div class="mm-fl"><span>No Excel files yet.</span></div>';
@@ -245,27 +245,20 @@ async function merge(m){if(!m||typeof m!=='object')return 0;let n=0;
     const ex=BOOKS.find(x=>x.id===b.id);if(ex&&(ex.lastModified>b.lastModified||(ex.lastModified===b.lastModified&&ex.size===b.size)))continue;
     const nb=Object.assign({},b,{src:ex&&ex.src==='folder'?'folder':(b.src==='folder'?'sync':b.src)});if(ex)BOOKS[BOOKS.indexOf(ex)]=nb;else BOOKS.push(nb);await bPut(nb);n++}
   if(n){reindex();draw()}return n}
-/* the normal backup and restore carry the Excel data too */
-function hook(){
-  if(typeof ndRestore==='function'&&!ndRestore.__mm){const _r=ndRestore;const w=async function(f){const t=await f.text();await _r(new File([t],f.name,{type:'application/json'}));
-      try{const j=JSON.parse(t);if(j&&j.members){const n=await merge(j.members);if(n)say(`${n} Excel file${n>1?'s':''} updated from ${f.name}`)}}catch(e){}};w.__mm=true;ndRestore=w;try{histRestore=w}catch(e){}}
-  if(typeof ndBackup==='function'&&!ndBackup.__mm){const w=async function(opt){opt=opt||{};if(!window.NDSYNC){return}const withPdf=opt.pdf!==undefined?opt.pdf:!((q('#aPdf')||{}).checked===false);say('Preparing the backup…');
-      const p=await NDSYNC.build({pdf:withPdf,kind:'backup'});const blob=new Blob([JSON.stringify(p)],{type:'application/json'});saveBlob(blob,`NotingDesk_backup_${todayISO()}.json`);
-      try{ND2.lastBackup=Date.now();nd2Save();ndChips();if(ndCurView==='auto')autoDraw()}catch(e){}
-      say(`Backup downloaded (${(blob.size/1048576).toFixed(1)} MB) – keep it on the pen drive`)};w.__mm=true;ndBackup=w;try{histBackup=()=>ndBackup()}catch(e){}}}
+/* backup, restore, Excel backup and sync carry the Excel data through nd-sync.js (ndBackup / ndMerge) */
 
 /* ---------------- tab ---------------- */
-function tab(){const rail=q('#rail');if(!rail||q('#mMem'))return;
-  try{NDV.mem=['vMem','mMem','Members','Search your Excel sheets by member number – 787, 4566/787, UAN or name']}catch(e){}
-  const b=document.createElement('button');b.id='mMem';b.type='button';b.dataset.v='mem';b.title='Members – search your Excel sheets';b.innerHTML='<i>👥</i><span>Members</span><b class="d6t">Members</b><em class="d6c"></em>';
-  b.onclick=()=>{ndView('mem');setTimeout(()=>{if(window.innerWidth>900)q('#mmQ').focus()},40)};
+function tab(){const rail=q('#rail');if(!rail||q('#mMx'))return;
+  try{NDV.mx=['vMx','mMx','Members · Excel sheets','Search your Excel sheets by member number – 787, 4566/787, UAN or name · ledgers are under 👤 Members']}catch(e){}
+  const b=document.createElement('button');b.id='mMx';b.type='button';b.dataset.v='mx';b.title='Members – search your Excel sheets';b.innerHTML='<i>👥</i><span>Excel</span><b class="d6t">Members · Excel sheets</b><em class="d6c"></em>';
+  b.onclick=()=>{ndView('mx');setTimeout(()=>{if(window.innerWidth>900)q('#mmQ').focus()},40)};
   const note=q('#mNote');if(note&&note.parentNode)note.parentNode.insertBefore(b,note.nextSibling);else rail.insertBefore(b,rail.firstChild)}
-function dockFix(){/* the dock re-orders its own tabs; keep Members right after Draft */const b=q('#mMem'),n=q('#mNote');if(b&&n&&b.previousElementSibling!==n)n.parentNode.insertBefore(b,n.nextSibling);
-  const c=q('#mMem .d6c');if(c&&IX)c.textContent=String([...IX.by.keys()].filter(k=>k[0]!=='?').length||'')}
+function dockFix(){/* the dock re-orders its own tabs; keep Members right after Draft */const b=q('#mMx'),n=q('#mNote');if(b&&n&&b.previousElementSibling!==n)n.parentNode.insertBefore(b,n.nextSibling);
+  const c=q('#mMx .d6c');if(c&&IX)c.textContent=String([...IX.by.keys()].filter(k=>k[0]!=='?').length||'')}
 
-async function boot(){view();tab();hook();
+async function boot(){view();tab();
   DB=await idb();BOOKS=(await bAll())||[];TOMB=(await mGet('tomb'))||[];reindex();draw();dockFix();
-  setTimeout(()=>{dockFix();hook()},1600);setTimeout(()=>{scanFolder(false);dockFix()},4000);
+  setTimeout(dockFix,1600);setTimeout(()=>{scanFolder(false);dockFix()},4000);
   setInterval(()=>{if(!document.hidden)scanFolder(false)},60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)scanFolder(false)});
   window.addEventListener('focus',()=>scanFolder(false))}

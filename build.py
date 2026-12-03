@@ -19,7 +19,7 @@ def js(s):
     return s
 
 html = rd('Noting_Desk_base.html')
-assert html.count('</body>') == 1 and html.count('</head>') == 1
+assert '</body>' in html and '</head>' in html  # the page's own tags: the LAST </body> (strings in the scripts may hold others)
 
 head = '''<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eaf5ff">
@@ -51,7 +51,8 @@ tail = (
     f'<script id="nd-learn-js">\n{js(rd("addon/nd-learn.js"))}</script>\n'
     f'<script id="nd-sync-js">\n{js(rd("addon/nd-sync.js"))}</script>\n'
 )
-html = html.replace('</body>', tail + '</body>')
+i = html.rindex('</body>')
+html = html[:i] + tail + html[i:]
 
 OUT.mkdir(exist_ok=True)
 (OUT / 'index.html').write_text(html, encoding='utf-8')
