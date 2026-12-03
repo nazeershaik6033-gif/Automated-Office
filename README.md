@@ -41,7 +41,7 @@ PoHW Desk (`PoHW_Desk.html`) stays as a separate file on the PC. Its cases still
 
 ## 4. Members – search your Excel sheets
 
-Open **👥 Members** and type a member number:
+Open **👥 Members** and type a member number. On the PC this tab is labelled **👥 Excel**, next to the Noting Desk's own **👤 Members & ledgers**, which reads EPFO ledger PDFs.
 
 | You type | It finds |
 |---|---|
@@ -96,19 +96,29 @@ Your Excel files contain member data. Never put them in this GitHub repository; 
 
 The built-in model (`src/addon/nd-model.json`) holds **generic EPFO words only**. A word is kept only if it appears in the public EPFO manuals inside the app, is never part of a person's or company's name, has no digits, and occurs in at least two notings. Your notings themselves are never stored in this repository.
 
-## 6. Sync (both directions, no internet)
+## 6. Backup, restore and sync: one place, one kind of data
 
-Open **🔄 Sync**. On the PC it's in the left bar; on the iPhone it's under **More**.
+Open **🔄 Sync**. On the PC it's in the left bar; on the iPhone it's under **More**. The panel is called **Sync, backup & restore**. It joins up every backup the app has:
 
-### Pen-drive sync file: everything at once
+| Made by | File | What it holds |
+|---|---|---|
+| **⬇ Sync file** (Sync panel) | `EPFODesk_sync_*.json` | everything |
+| **⬇ Excel backup** (Sync panel or **🔄 Switch PC**) | `Noting_Desk_backup_*.xlsx`, readable in Excel | everything, plus readable sheets |
+| **Backup everything** (Automate) | `NotingDesk_backup_*.json` | everything |
+
+*Everything* means notings (History), work diary, e-mails with replies, office orders, circulars, member ledgers, today's plans, PoHW cases, sports, settings, learned wording, your **👥 Members** Excel sheets and learned notings. Tick **Include the PDFs and attachments** to add the files as well.
+
+**Restore reads any of them.** **Restore / open a file** in the Sync panel, **Restore from Excel backup** in Switch PC or its banner, **Restore a backup** in Automate and History ▸ restore all open `.json` *and* `.xlsx`. Restoring never deletes: missing items are added and, for the same item, the newer edit wins. An Excel backup only adds what is missing.
+
+### Pen drive: everything at once
 | Step | Office PC | iPhone |
 |---|---|---|
-| PC ➜ iPhone | **Create sync file** and save it on the OTG pen drive | Plug in the pen drive ▸ **Open sync / backup file** ▸ pick the file |
-| iPhone ➜ PC | **Open sync / backup file** ▸ pick the file from the pen drive | **Create sync file** ▸ **Save to Files** ▸ choose the pen drive |
+| PC ➜ iPhone | **Sync file** or **Excel backup**, saved on the OTG pen drive | Plug in the pen drive ▸ **Restore / open a file** ▸ pick it |
+| iPhone ➜ PC | **Restore / open a file** (or Switch PC ▸ Restore) ▸ pick it from the pen drive | **Sync file** ▸ **Save to Files** ▸ choose the pen drive |
+| PC ➜ PC | **🔄 Switch PC**: save to the connected pen-drive folder, or **Download Excel backup** | – |
 
-- Tick **Include the PDFs and attachments** when you want the PDFs too. The file gets bigger.
-- Merging never overwrites. New items are added, and when both devices changed the same item **the newer edit wins**. Items deleted on one device stay deleted.
-- Old backup files (`NotingDesk_backup_*.json`) open the same way.
+- A sync file counts as a backup, so the **⚠ Not backed up** chip goes away after making one.
+- On the iPhone the "pen-drive folder is not connected" banner is hidden; the Sync panel does that job there.
 
 ### QR quick sync: a few new entries, no cable
 1. On the sending device choose what to send, such as *changes since last send* or *last 24 hours*, and tap **Show QR codes**.
@@ -124,13 +134,14 @@ Open **🔄 Sync**. On the PC it's in the left bar; on the iPhone it's under **M
 ## For developers
 
 ```
-src/Noting_Desk_base.html   original Noting Desk (unchanged)
-src/addon/nd-members.js     Members tab: Excel import, member-ID matching, profile, Excel Data folder watch
+src/Noting_Desk_base.html   the latest Noting Desk PC file, as you use it (unchanged)
+src/addon/nd-members.js     👥 Excel members tab (view `mx`): Excel import, member-ID matching, profile, Excel Data folder watch
 src/addon/nd-reader.js      offline reader: image clean-up, deskew, EPFO number repair, PDF reading order
 src/addon/nd-heic.js        iPhone HEIC photos → JPEG (offline, libheif 1.19.8 LGPL-3.0 in src/vendor)
 src/addon/nd-learn.js       template choice from your notings, PF/name/service extraction, Excel fill, learning
 src/addon/nd-model.json     the learned model (generic EPFO words only; built by tools/build_model.py)
-src/addon/nd-sync.js        Sync panel: pen-drive file + QR send/scan (uses ndPack/ndMerge/ndRestore)
+src/addon/nd-sync.js        Sync, backup & restore: links ndBackup / ndMerge so JSON, Excel and sync files carry the same data;
+                            one restore for .json and .xlsx; pen-drive file + QR send/scan
 src/addon/nd-pwa.js         iPhone layer: service worker, share-sheet saving, More sheet, install hint
 src/addon/nd-mobile.css     premium phone layout (safe areas, frosted bars, 16px inputs on iOS)
 src/vendor/                 qrcode-generator 1.4.4 (MIT), jsQR 1.4.0 (Apache-2.0) – embedded for offline use

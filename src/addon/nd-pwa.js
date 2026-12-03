@@ -55,9 +55,12 @@ if(IOS||(WEB&&navigator.canShare&&/Android/i.test(navigator.userAgent))){
 if(WEB)document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mPohw');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
   say('PoHW Desk is a separate file on the office PC – its cases still travel in the sync file')},true);
 
+/* the pen-drive folder banner of Switch PC is for the office PC; on the phone the Sync button does that job */
+if(IOS){const st=document.createElement('style');st.textContent='#d8Ban{display:none!important}';document.head.appendChild(st)}
+
 /* ---------------- phone bottom bar: main tabs + More ---------------- */
-const PRI=['mNote','mMem','mMail','mLib','mDiary'];
-const LAB={mNote:'Draft',mMem:'Members',mLib:'Circulars',mOrd:'Orders',mMail:'E-mails',mAuto:'Automate',mIbb:'IBB',mHist:'History',mDiary:'Diary',mSport:'Sports',mTools:'Tools',btnLearn:'Learned',btnTeach:'Teach',btnSet:'Settings',mSync:'Sync',mPohw:'PoHW'};
+const PRI=['mNote','mMx','mMail','mLib','mDiary'];
+const LAB={mNote:'Draft',mMx:'Members',mMem:'Ledgers',mPlan:'Today',mLib:'Circulars',mOrd:'Orders',mMail:'E-mails',mAuto:'Automate',mIbb:'IBB',mHist:'History',mDiary:'Diary',mSport:'Sports',mTools:'Tools',btnLearn:'Learned',btnTeach:'Teach',btnSet:'Settings',mSync:'Sync',mPohw:'PoHW'};
 function navBuild(){const rail=q('#rail');if(!rail)return;
   PRI.forEach(id=>{const b=q('#'+id);if(b)b.classList.add('ndm-pri')});
   let more=q('#ndMore');if(!more){more=document.createElement('button');more.id='ndMore';more.type='button';more.className='ndm-pri';more.title='All tools';more.innerHTML='<i>☰</i><span>More</span>';more.onclick=moreOpen;rail.appendChild(more)}

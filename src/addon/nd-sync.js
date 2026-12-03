@@ -1,9 +1,9 @@
 /* =====================================================================
    NOTING DESK · SYNC  (PC  <->  iPhone, fully offline)
-   1. Pen-drive sync file – one .json file, same format as the normal
-      backup (app:'NotingDesk', v:4), so even an older Noting Desk can
-      restore it. Merging uses ndMerge: nothing is replaced, the newer
-      edit wins, deleted items stay deleted.
+   1. Pen-drive sync file – one .json file, made by the app's own
+      backup (ndBackup), so it holds exactly what Backup and the Excel
+      backup of Switch PC hold. Merging uses ndMerge: nothing is
+      replaced, the newer edit wins, deleted items stay deleted.
    2. QR quick sync – the changes since the last send are compressed
       and shown as a loop of QR codes; the other device scans them with
       its camera. No cable, no internet.
@@ -33,28 +33,66 @@ function lastSet(o){lsSet(LS.last,Object.assign(last(),o));draw()}
 function dyStamp(){if(typeof DY==='undefined'||!DY||!Array.isArray(DY.rows))return {};let s=lsGet(LS.dy,null);const first=!s;s=s||{};let ch=first;const now=Date.now();
   for(const r of DY.rows){if(r&&r.id&&!s[r.id]){s[r.id]=first?1:now;ch=true}}if(ch)lsSet(LS.dy,s);return s}
 
-/* ---------------- build a sync package (same shape as ndBackup v4) ---------------- */
+/* =====================================================================
+   ONE DATA PATH for every backup, restore and sync
+   - ndBackup (Automate ▸ Backup, History ▸ Backup) and the Excel backup
+     of "Switch PC" (it calls ndBackup({raw:true})) carry the phone-layer
+     data too: the Excel sheets of 👥 Members and the learned notings.
+   - ndMerge is what every restore ends in (JSON backup, Excel backup,
+     sync file, QR codes), so the same data comes back in every case.
+   - Every "Restore" button opens .json (backup / sync) AND .xlsx
+     (Excel backup); the file decides which reader is used.
+   ===================================================================== */
+async function extras(o,since){since=+since||0;
+  try{if(window.NDMEM)o.members=await NDMEM.pack(since)}catch(e){console.warn('members',e)}
+  try{if(window.NDLEARN)o.learnDocs=NDLEARN.pack(since)}catch(e){console.warn('learned',e)}
+  return o}
+function link(){
+  if(typeof ndBackup==='function'&&!ndBackup.__link){const _b=ndBackup;
+    const w=async function(opt){opt=opt||{};if(!opt.raw)say('Preparing the backup…');
+      const o=await _b.call(this,Object.assign({},opt,{raw:true}));if(o&&typeof o==='object')await extras(o,0);if(opt.raw)return o;
+      const blob=new Blob([JSON.stringify(o)],{type:'application/json'});saveBlob(blob,`NotingDesk_backup_${todayISO()}.json`);
+      try{ND2.lastBackup=Date.now();nd2Save();ndChips();if(ndCurView==='auto')autoDraw()}catch(e){}
+      say(`Backup downloaded (${mb(blob.size)}) – keep it on the pen drive or e-mail it to yourself`)};
+    w.__link=true;ndBackup=w;try{histBackup=()=>ndBackup()}catch(e){}}
+  if(typeof ndMerge==='function'&&!ndMerge.__link){const _m=ndMerge;
+    const w=async function(j,opt){const R=await _m.apply(this,arguments);if(!j||typeof j!=='object')return R;let xl=0,ld=0;
+      try{if(j.members&&window.NDMEM)xl=await NDMEM.merge(j.members)}catch(e){console.warn('members merge',e)}
+      try{if(j.learnDocs&&window.NDLEARN)ld=NDLEARN.merge(j.learnDocs)}catch(e){console.warn('learned merge',e)}
+      if(R&&typeof R==='object'){if(xl)R.xl=xl;if(ld)R.learnDocs=ld}
+      if(xl||ld)setTimeout(()=>say([xl?`${xl} Excel file${xl>1?'s':''} for 👥 Members`:'',ld?`${ld} learned noting${ld>1?'s':''}`:''].filter(Boolean).join(' and ')+' brought in too'),1200);
+      return R};
+    w.__link=true;ndMerge=w}
+  try{histRestore=restoreFile}catch(e){}
+  const hi=q('#hImp');if(hi)hi.accept=ACCEPT}
+
+/* ---------------- one "restore" for every kind of file ---------------- */
+const ACCEPT='.json,.xlsx,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+async function isXlsx(f){if(/\.xlsx$/i.test(f.name||''))return true;try{const u=new Uint8Array(await f.slice(0,2).arrayBuffer());return u[0]===0x50&&u[1]===0x4b}catch(e){return false}}
+async function restoreFile(f){if(!f)return false;
+  if(await isXlsx(f)){if(!window.ND8||!ND8.excelRestore){say('This version cannot read Excel backups');return false}
+    const R=await ND8.excelRestore(f);if(R)lastSet({recv:Date.now(),from:'Excel backup',fromSaved:''});return !!R}
+  return receive(await f.text(),f.name)}
+function pick(){const i=document.createElement('input');i.type='file';i.accept=ACCEPT;i.multiple=true;
+  i.onchange=async()=>{const fs=[...i.files].sort((a,b)=>a.lastModified-b.lastModified);for(const f of fs){try{await restoreFile(f)}catch(e){console.error(e);alert('Could not read '+f.name+': '+(e.message||e))}}};i.click()}
+
+/* ---------------- build a sync package: the full backup, trimmed to what changed ---------------- */
 async function build(opt){opt=opt||{};const since=+opt.since||0,withPdf=!!opt.pdf;
-  const keep=r=>!since||((r&&(r.mod||r.t))||0)>since;
-  const uc=[];for(const u of UC)if(keep(u))uc.push(await ndPack(u,'circ',withPdf));
-  const ord=[];for(const r of COL.ord)if(keep(r))ord.push(await ndPack(r,'ord',withPdf));
-  const mail=[];for(const r of COL.mail)if(keep(r))mail.push(await ndPack(r,'mail',withPdf));
-  const spt=COL.spt.filter(keep).map(cleanRec);
-  const history=(await hAll()).filter(x=>!since||(x.ts||0)>since);
-  const seen=dyStamp();const diary=(typeof DY!=='undefined'&&DY)?{rows:(DY.rows||[]).filter(r=>!since||(seen[r.id]||0)>since),rj:DY.rj||[],auto:DY.auto}:null;
-  const ovr=Object.values(CS.ovr||{}).filter(o=>!since||(o.mod||0)>since);
-  let pohw=null;try{pohw=window.nd6PohwPack?nd6PohwPack():null;if(pohw&&since&&pohw.cases){const c={};for(const id in pohw.cases){const x=pohw.cases[id];if(((x&&x.savedAt)||0)>since)c[id]=x}pohw.cases=c}}catch(e){}
-  const d=dev();let members=null;try{members=window.NDMEM?await NDMEM.pack(since):null}catch(e){console.warn('members',e)}
-  let learnDocs=null;try{learnDocs=window.NDLEARN?NDLEARN.pack(since):null}catch(e){}
-  return {app:'NotingDesk',v:4,members,learnDocs,saved:new Date().toISOString(),pdfs:withPdf,
-    sync:{from:d.name,dev:d.id,since,kind:opt.kind||'file'},
-    history,cfg:CFG,learned:(typeof LD!=='undefined'?LD:null),diary,circ:{uc,ovr},ord,mail,spt,deleted:DEL,
-    nd2:{cfg:ND2,used:NDUSE,ui:(window.NDUI?NDUI.get():null)},pins:PIN,pohw};
-}
-function count(p){return (((p.members&&p.members.books)||[]).length+p.circ.uc.length+p.ord.length+p.mail.length+p.spt.length+p.history.length+((p.diary&&p.diary.rows.length)||0))}
+  const o=await ndBackup({raw:true,pdf:withPdf});
+  if(since){const nw=r=>((r&&(r.mod||r.t))||0)>since;
+    o.history=(o.history||[]).filter(x=>(x.ts||0)>since);
+    if(o.circ){o.circ.uc=(o.circ.uc||[]).filter(nw);o.circ.ovr=(o.circ.ovr||[]).filter(x=>(x.mod||0)>since)}
+    ['ord','mail','spt'].forEach(k=>{o[k]=(o[k]||[]).filter(nw)});
+    if(o.diary&&Array.isArray(o.diary.rows)){const seen=dyStamp();o.diary=Object.assign({},o.diary,{rows:o.diary.rows.filter(r=>(seen[r.id]||0)>since)});if(Array.isArray(o.diary.bin))o.diary.bin=[]}
+    if(o.pohw&&o.pohw.cases){const c={};for(const id in o.pohw.cases){const x=o.pohw.cases[id];if(((x&&x.savedAt)||0)>since)c[id]=x}o.pohw=Object.assign({},o.pohw,{cases:c})}
+    if(Array.isArray(o.mem))o.mem=o.mem.filter(m=>(m.t||0)>since);
+    if(o.plan&&o.plan.days){const d0=new Date(since-864e5).toISOString().slice(0,10),days={};for(const [d,day] of Object.entries(o.plan.days))if(d>=d0||(day&&(day.t||0)>since))days[d]=day;o.plan=Object.assign({},o.plan,{days})}
+    await extras(o,since)}
+  const d=dev();o.sync={from:d.name,dev:d.id,since,kind:opt.kind||'file'};return o}
+function count(p){return (((p.members&&p.members.books)||[]).length+((p.circ&&p.circ.uc)||[]).length+(p.ord||[]).length+(p.mail||[]).length+(p.spt||[]).length+(p.history||[]).length+((p.diary&&p.diary.rows||[]).length)+(p.mem||[]).length+(p.att||[]).length+(p.learnDocs||[]).length+Object.keys((p.pohw&&p.pohw.cases)||{}).length+Object.values((p.plan&&p.plan.days)||{}).reduce((a,x)=>a+((x&&x.tasks)||[]).length,0))}
 
 /* ---------------- receive (file or QR) ---------------- */
-async function receive(text,name){let j;try{j=JSON.parse(text)}catch(e){say('This is not an EPFO Desk sync file');return false}
+async function receive(text,name){let j;try{j=JSON.parse(text)}catch(e){say('This is not an EPFO Desk sync or backup file');return false}
   if(!j||(j.app!=='NotingDesk'&&j.app!=='NotingDeskData')){say('This is not an EPFO Desk sync or backup file');return false}
   await ndRestore(new File([text],name||'sync.json',{type:'application/json'}));
   dyStamp();lastSet({recv:Date.now(),from:(j.sync&&j.sync.from)||'backup file',fromSaved:j.saved||''});return true}
@@ -63,11 +101,13 @@ async function receive(text,name){let j;try{j=JSON.parse(text)}catch(e){say('Thi
 async function fileOut(){const pdf=!!(q('#nsPdf')&&q('#nsPdf').checked);say('Preparing the sync file…');
   try{const p=await build({pdf,kind:'file'});const blob=new Blob([JSON.stringify(p)],{type:'application/json'});
     const nm=`EPFODesk_sync_${dev().name.replace(/[^A-Za-z0-9]+/g,'')}_${stamp(new Date())}.json`;
-    saveBlob(blob,nm);lastSet({sent:Date.now()});
+    saveBlob(blob,nm);lastSet({sent:Date.now()});safeMark();
     say(`Sync file ready (${mb(blob.size)}) – ${IOS?'choose “Save to Files” and pick the pen drive':'save it on the pen drive'}`)}
   catch(e){console.error(e);alert('Could not make the sync file: '+(e.message||e))}}
-function fileIn(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.multiple=true;
-  i.onchange=async()=>{const fs=[...i.files].sort((a,b)=>a.lastModified-b.lastModified);for(const f of fs)await receive(await f.text(),f.name)};i.click()}
+/* a sync file holds everything, so it counts as a backup ("⚠ Not backed up" goes away) */
+function safeMark(){try{ND2.lastBackup=Date.now();nd2Save();ndChips()}catch(e){}try{window.ND8&&ND8.banner&&ND8.banner()}catch(e){}}
+async function excelOut(){const pdf=!!(q('#nsPdf')&&q('#nsPdf').checked);if(!window.ND8||!ND8.excelDownload){say('This version cannot make Excel backups');return}
+  try{await ND8.excelDownload(pdf);safeMark()}catch(e){console.error(e);alert('Could not make the Excel backup: '+(e.message||e))}}
 
 /* ---------------- 2. QR quick sync ---------------- */
 const CH=620;                       /* characters per QR frame */
@@ -174,12 +214,14 @@ function ui(){if(q('#nsMask'))return;const st=document.createElement('style');st
   const m=document.createElement('div');m.id='nsMask';m.innerHTML=`<div id="nsPanel" role="dialog" aria-modal="true" aria-labelledby="nsTitle"></div>`;document.body.appendChild(m);
   m.addEventListener('click',e=>{if(e.target===m)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.classList.contains('on'))close()})}
 function draw(){const p=q('#nsPanel');if(!p||!q('#nsMask').classList.contains('on'))return;const L=last(),d=dev(),other=d.name==='PC'?'iPhone':'PC';
-  p.innerHTML=`<div class="ns-top"><div class="ns-grab"></div><h3 id="nsTitle">🔄 Sync with ${h(other)}<button class="btn" type="button" id="nsX" aria-label="Close">✕</button></h3>
+  p.innerHTML=`<div class="ns-top"><div class="ns-grab"></div><h3 id="nsTitle">🔄 Sync, backup &amp; restore<button class="btn" type="button" id="nsX" aria-label="Close">✕</button></h3>
     <div class="ns-st">This device: <span class="ns-dev"><input type="text" id="nsName" value="${h(d.name)}" maxlength="20" aria-label="Name of this device"></span> · last sent <b>${h(when(L.sent))}</b> · last received <b>${h(when(L.recv))}</b>${L.from?` from ${h(L.from)}`:''}</div></div>
-  <div class="ns-card"><h4>💾 Pen-drive sync file</h4>
-    <p>Makes one file with everything on this device, including your Excel data. Open it on the other device with <b>Open sync file</b> – it is <b>added</b> to what is there: the newer edit wins and deleted items stay deleted. Old backup files (<code>NotingDesk_backup_*.json</code>) can be opened here too.</p>
+  <div class="ns-card"><h4>💾 Backup or sync file</h4>
+    <p>One file with <b>everything</b> on this device: notings, diary, e-mails, orders, circulars, member ledgers, plans, PoHW cases, your Excel sheets for 👥 Members and what was learned. Opened on the other device it is <b>added</b> to what is there – the newer edit wins and deleted items stay deleted.</p>
     <label class="ns-chk"><input type="checkbox" id="nsPdf"> Include the PDFs and attachments <small style="font-weight:400;color:var(--muted)">(bigger file)</small></label>
-    <div class="ns-row"><button class="btn pri" type="button" id="nsFileOut">⬇ Create sync file</button><button class="btn" type="button" id="nsFileIn">⬆ Open sync / backup file</button></div></div>
+    <div class="ns-row"><button class="btn pri" type="button" id="nsFileOut">⬇ Sync file (.json)</button>${window.ND8&&ND8.excelDownload?'<button class="btn" type="button" id="nsXlOut" title="The same data, readable in Excel – the Switch PC backup">⬇ Excel backup (.xlsx)</button>':''}</div>
+    <div class="ns-row"><button class="btn" type="button" id="nsFileIn">⬆ Restore / open a file…</button></div>
+    <p class="hint" style="text-align:left">Restore reads any of them: sync files, <code>NotingDesk_backup_*.json</code> and Excel backups <code>Noting_Desk_backup_*.xlsx</code>. Only what is missing is added; nothing here is deleted.${window.ND8&&ND8.panel?' Moving between office PCs with the pen-drive folder? <a href="#" id="nsSw">Open 🔄 Switch PC</a>.':''}</p></div>
   <div class="ns-card"><h4>📱 QR quick sync</h4>
     <p>For a few new entries – today's diary, a new e-mail, a noting. No cable: one screen shows QR codes, the other scans them. PDFs are not sent this way.</p>
     <div class="ns-row"><label class="ns-chk" for="nsSince">Send</label><select id="nsSince">
@@ -188,18 +230,31 @@ function draw(){const p=q('#nsPanel');if(!p||!q('#nsMask').classList.contains('o
     <div id="nsQrOut" hidden></div><div id="nsQrIn" hidden></div></div>
   ${WEB?`<div class="ns-card"><h4>🖥️ Copy for the office PC</h4><p>Saves this same app as <b>Noting_Desk.html</b> (about 14 MB) – put it on the pen drive and use it on the office PC instead of the old file. It works without internet. Version <b>${h(window.ND_APP_VER||'')}</b>.</p>
     <div class="ns-row"><button class="btn" type="button" id="nsPc">💾 Save Noting_Desk.html</button></div></div>`:`<div class="ns-card"><h4>ℹ️ Version</h4><p>EPFO Desk ${h(window.ND_APP_VER||'')} with iPhone sync. Your data on this PC is kept in this browser – keep making backups as before.</p></div>`}`;
-  q('#nsX').onclick=close;q('#nsFileOut').onclick=fileOut;q('#nsFileIn').onclick=fileIn;q('#nsQrGo').onclick=qrOut;q('#nsScan').onclick=()=>{qrStop();qrIn()};
+  q('#nsX').onclick=close;q('#nsFileOut').onclick=fileOut;q('#nsFileIn').onclick=pick;if(q('#nsXlOut'))q('#nsXlOut').onclick=excelOut;if(q('#nsSw'))q('#nsSw').onclick=e=>{e.preventDefault();close();try{ND8.panel()}catch(x){}};q('#nsQrGo').onclick=qrOut;q('#nsScan').onclick=()=>{qrStop();qrIn()};
   if(q('#nsPc'))q('#nsPc').onclick=pcCopy;
   q('#nsName').onchange=e=>{const d=dev();d.name=(e.target.value||'').trim().slice(0,20)||d.name;lsSet(LS.dev,d);draw()}}
 function open(){ui();dyStamp();q('#nsMask').classList.add('on');draw()}
 function close(){qrStop();camStop();const m=q('#nsMask');if(m)m.classList.remove('on')}
 
 /* ---------------- the Sync button ---------------- */
-function button(){const rail=q('#rail');if(!rail||q('#mSync'))return;const b=document.createElement('button');b.id='mSync';b.type='button';b.title='Sync with iPhone / PC – pen drive or QR codes';
-  b.innerHTML='<i>🔄</i><span>Sync</span><b class="d6t">Sync with iPhone / PC</b>';b.onclick=open;const sp=q('#rail .sp');rail.insertBefore(b,sp?sp.nextSibling:null)}
-function boot(){button();
+function button(){const rail=q('#rail');if(!rail||q('#mSync'))return;const b=document.createElement('button');b.id='mSync';b.type='button';b.title='Sync, backup & restore – iPhone / PC, pen drive, Excel or QR codes';
+  b.innerHTML='<i>🔄</i><span>Sync</span><b class="d6t">Sync, backup &amp; restore</b>';b.onclick=open;const sp=q('#rail .sp');rail.insertBefore(b,sp?sp.nextSibling:null)}
+/* ---------------- the app's other backup / restore places lead here too ---------------- */
+function crossLinks(){
+  /* Restore in Switch PC, in its banner and in Automate: any file – Excel or JSON */
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#d8Rs,#d8BR,#aRs');if(!t)return;e.preventDefault();e.stopImmediatePropagation();pick()},true);
+  /* Automate ▸ Backup & restore card */
+  if(typeof autoDraw==='function'&&!autoDraw.__link){const _a=autoDraw;const w=function(){const r=_a.apply(this,arguments);try{autoLink()}catch(e){}return r};w.__link=true;autoDraw=w}
+  /* Switch PC panel */
+  const hookD8=m=>{if(m.__ns)return;m.__ns=true;const add=()=>{const cols=q('.d8cols',m);if(!cols||q('#nsD8',m))return;const b=document.createElement('div');b.className='d8box';b.id='nsD8';b.style.marginTop='12px';
+      b.innerHTML='<h4>📱 iPhone or another device</h4><button class="btn d8b" type="button">🔄 Sync file or QR codes</button><p class="hint">“Restore” here opens Excel backups <b>and</b> sync / JSON backup files.</p>';
+      q('button',b).onclick=()=>{m.classList.remove('on');open()};cols.after(b)};add();new MutationObserver(add).observe(m,{childList:true})};
+  const m0=q('#d8Mdl');if(m0)hookD8(m0);else{const mo=new MutationObserver(()=>{const m=q('#d8Mdl');if(m){mo.disconnect();hookD8(m)}});mo.observe(document.body,{childList:true})}}
+function autoLink(){const bk=q('#aBk');const card=bk&&bk.closest('.acard');if(!card||q('#nsAuto',card))return;const p=document.createElement('p');p.id='nsAuto';p.className='hint';p.style.margin='8px 0 0';
+  p.innerHTML='<b>Restore</b> also opens Excel backups (.xlsx) and sync files. For the iPhone, QR codes or an Excel copy: <button class="btn sm" type="button">🔄 Sync, backup &amp; restore</button>';q('button',p).onclick=open;card.appendChild(p)}
+function boot(){button();link();crossLinks();try{if(ndCurView==='auto')autoLink()}catch(e){}
   /* the global search / command list also opens it */
-  try{if(Array.isArray(window.NDCMDS))NDCMDS.push(['🔄','Sync','pen drive or QR codes with the iPhone / PC','sync iphone phone pc qr pendrive pen drive transfer',open])}catch(e){}}
+  try{if(Array.isArray(window.NDCMDS))NDCMDS.push(['🔄','Sync, backup & restore','pen drive, Excel backup or QR codes with the iPhone / PC','sync backup restore excel iphone phone pc qr pendrive pen drive transfer',open])}catch(e){}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
-window.NDSYNC={open,close,build,receive,dev,last,_ingest:ingest};
+window.NDSYNC={open,close,build,receive,restoreFile,pick,dev,last,_ingest:ingest};
 })();
