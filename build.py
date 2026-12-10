@@ -3,7 +3,7 @@
 
   src/Noting_Desk_base.html  (the PC file, unchanged)
 + src/addon/*  (iPhone layer, premium phone layout, sync)
-+ src/vendor/* (QR code maker and reader, embedded so it works offline)
++ src/vendor/* (QR code maker and reader, pdf-lib, libheif – embedded so it works offline)
 = docs/index.html  – the iPhone app on GitHub Pages AND the new Noting_Desk.html for the office PC
   docs/Noting_Desk.html – same file under the PC name, for direct download
   docs/sw.js, docs/manifest.webmanifest
@@ -12,6 +12,8 @@ import base64, datetime, json, pathlib, re, sys
 R = pathlib.Path(__file__).resolve().parent
 SRC, OUT = R / 'src', R / 'docs'
 ver = sys.argv[1] if len(sys.argv) > 1 else datetime.datetime.now().strftime('%Y.%m.%d-%H%M')
+
+PDF_TOOLS = ['nd-pdf-org', 'nd-pdf-conv', 'nd-pdf-stamp', 'nd-pdf-info', 'nd-pdf-sec', 'nd-pdf-links']  # PDF tools, each registers with NDPDF.add
 
 def rd(p): return (SRC / p).read_text(encoding='utf-8')
 def js(s):
@@ -51,6 +53,10 @@ tail = (
     f'<script id="nd-model">window.ND_MODEL={rd("addon/nd-model.json")};</script>\n'
     f'<script id="nd-learn-js">\n{js(rd("addon/nd-learn.js"))}</script>\n'
     f'<script id="nd-sync-js">\n{js(rd("addon/nd-sync.js"))}</script>\n'
+    f'<style id="nd-pdf-css">\n{rd("addon/nd-pdf.css")}</style>\n'
+    f'<script type="text/plain" id="nd-pdflib">/* pdf-lib 1.17.1 · MIT · Andrew Dillon · https://pdf-lib.js.org */\n{js(rd("vendor/pdf-lib.js"))}</script>\n'
+    f'<script id="nd-pdf-js">\n{js(rd("addon/nd-pdf.js"))}</script>\n'
+    + ''.join(f'<script id="{n}-js">\n{js(rd(f"addon/{n}.js"))}</script>\n' for n in PDF_TOOLS if (SRC / f'addon/{n}.js').exists())
 )
 i = html.rindex('</body>')
 html = html[:i] + tail + html[i:]
