@@ -2,7 +2,7 @@
 
 <img src="docs/icons/icon-192.png" width="96" alt="EPFO Desk logo">
 
-EPFO Desk (formerly Noting Desk) is the offline office tool for **member search across your Excel sheets**, notings, circulars and manuals, office orders, e-mails and replies, the work diary, the IBB calculator, history, sports calendar, Member ID and rejection reasons, and learned templates.
+EPFO Desk (formerly Noting Desk) is the offline office tool for **member search across your Excel sheets**, **PDF tools** (merge, split, sign, stamp, convert …), notings, circulars and manuals, office orders, e-mails and replies, the work diary, the IBB calculator, history, sports calendar, Member ID and rejection reasons, and learned templates.
 
 This repository turns it into:
 
@@ -129,6 +129,29 @@ Open **🔄 Sync iPhone ⇄ PC**. It's in the side menu under **Settings**, righ
 - iPhone ➜ PC needs a webcam on the PC. Without one, use the pen-drive file.
 - PDFs are never sent by QR. For large amounts (more than about 100 codes) the pen-drive file is quicker.
 
+## 7. PDF tools – all on this device
+
+Open **📑 PDF tools**: side menu **Tools**; on the iPhone, **More**. It has 50 tools, and every one runs offline in the browser. Your files are never uploaded. Results are only downloaded (on the iPhone, shared to Files), never stored in the app. Type in the search box at the top to find a tool, or use **Ctrl K ▸ "pdf …"**.
+
+| Group | Tools |
+|---|---|
+| **Organise pages** | Merge (PDFs *and* photos, page ranges per file) · Split (ranges, every page, every N pages, in two) · Page organiser (drag, rotate, duplicate, delete, several PDFs at once) · Reorder · Rotate · Delete pages (finds blank scans) · Remove pages by range · Extract pages · Duplicate · Reverse · Odd / even pages · Merge front & back scans · Pages per sheet (2/4/6/9/16-up) · Booklet maker · Crop (finds white space) · Resize to A4 / Letter / A3 / A5 / Legal · Add margins |
+| **Convert** | Pictures (incl. iPhone HEIC) to PDF · PDF to JPG / PNG / WebP at any dpi · Screenshot of part of a page · Extract pictures · PDF to text · PDF to HTML · Word counter · Text / Markdown / HTML to PDF · Excel or CSV to PDF tables · Attachments in a PDF · Viewer with search · Presentation mode |
+| **Stamp & sign** | Watermark · Page numbers · Header & footer (`{page}` `{pages}` `{file}` `{date}`) · Date stamp · Bates numbering across files · **Sign PDF** (draw, type or photo of your signature) · Flatten form |
+| **Inspect** | Edit details (title, author …) · Remove details & XMP · Page counter (many PDFs) · Page size & direction · Version & security · Fonts · Structure · Colour spaces · Size analyser |
+| **Next update** | Compress · Password protect / unlock / change / restrict · Redact · Compare · Annotate · Editor · PDF studio · Word to PDF |
+
+- **Your signature** is remembered on the device. It travels with backups and the iPhone sync file, so it is on every device. **Forget saved signature** removes it everywhere at the next sync.
+- **Shortcuts:**
+  - A **📑 PDF tools** button sits next to *Open PDF / Open file* on circulars, office orders, e-mail timelines and member ledgers.
+  - When any PDF opens in a tab, a *Use in PDF tools* chip appears.
+  - The **📷 Read photos & PDFs** window has a **📑 PDF tools** button.
+  - **➜ Use in another tool** chains results, e.g. merge, then number, then sign.
+- **Any language:** text in Telugu, Hindi and other scripts is stamped as a sharp picture of the text. Text / Markdown / HTML / Excel in those scripts goes through the browser's *Save as PDF*.
+- **Locked PDFs** (password or "no changes") can be viewed and inspected. Changing them needs **Unlock PDF**, which comes in the next update.
+
+Feature list modelled on [jellykit.site](https://jellykit.site/pdf/). That site publishes no source code or licence, so none of its code is used. Every tool here was written for EPFO Desk on top of open-source libraries: pdf-lib (MIT), PDF.js (Apache-2.0) and jsPDF (MIT).
+
 ---
 
 ## For developers
@@ -142,6 +165,11 @@ src/addon/nd-learn.js       template choice from your notings, PF/name/service e
 src/addon/nd-model.json     the learned model (generic EPFO words only; built by tools/build_model.py)
 src/addon/nd-sync.js        Sync, backup & restore: links ndBackup / ndMerge so JSON, Excel and sync files carry the same data;
                             one restore for .json and .xlsx; pen-drive file + QR send/scan
+src/addon/nd-pdf.js         📑 PDF tools core (view `pdf`): tool grid, files, page grid, drawing helpers, saved signature
+src/addon/nd-pdf-*.js       the tools: -org (organise) -conv (convert, viewer) -stamp (stamp & sign) -info (inspect)
+                            -sec (next-update cards) -links (📑 buttons elsewhere in the app); each calls NDPDF.add({...})
+src/addon/nd-pdf.css        PDF tools layout
+src/vendor/pdf-lib.js       pdf-lib 1.17.1 (MIT) – builds the new PDFs; PDF.js and jsPDF come from the base app
 src/addon/nd-pwa.js         iPhone layer: service worker, share-sheet saving, More sheet, install hint
 src/addon/nd-mobile.css     premium phone layout (safe areas, frosted bars, 16px inputs on iOS)
 src/vendor/                 qrcode-generator 1.4.4 (MIT), jsQR 1.4.0 (Apache-2.0) – embedded for offline use

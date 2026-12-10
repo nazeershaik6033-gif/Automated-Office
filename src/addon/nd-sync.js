@@ -46,6 +46,7 @@ function dyStamp(){if(typeof DY==='undefined'||!DY||!Array.isArray(DY.rows))retu
 async function extras(o,since){since=+since||0;
   try{if(window.NDMEM)o.members=await NDMEM.pack(since)}catch(e){console.warn('members',e)}
   try{if(window.NDLEARN)o.learnDocs=NDLEARN.pack(since)}catch(e){console.warn('learned',e)}
+  try{if(window.NDPDF){const sg=NDPDF.sigPack(since);if(sg)o.pdfSig=sg}}catch(e){console.warn('signature',e)}
   return o}
 function link(){
   if(typeof ndBackup==='function'&&!ndBackup.__link){const _b=ndBackup;
@@ -59,6 +60,7 @@ function link(){
     const w=async function(j,opt){const R=await _m.apply(this,arguments);if(!j||typeof j!=='object')return R;let xl=0,ld=0;
       try{if(j.members&&window.NDMEM)xl=await NDMEM.merge(j.members)}catch(e){console.warn('members merge',e)}
       try{if(j.learnDocs&&window.NDLEARN)ld=NDLEARN.merge(j.learnDocs)}catch(e){console.warn('learned merge',e)}
+      try{if(j.pdfSig&&window.NDPDF&&NDPDF.sigMerge(j.pdfSig)&&R&&typeof R==='object')R.pdfSig=1}catch(e){console.warn('signature merge',e)}
       if(R&&typeof R==='object'){if(xl)R.xl=xl;if(ld)R.learnDocs=ld}
       if(xl||ld)setTimeout(()=>say([xl?`${xl} Excel file${xl>1?'s':''} for 👥 Members`:'',ld?`${ld} learned noting${ld>1?'s':''}`:''].filter(Boolean).join(' and ')+' brought in too'),1200);
       return R};
