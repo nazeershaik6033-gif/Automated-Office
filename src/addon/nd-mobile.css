@@ -63,3 +63,27 @@ body.nd-standalone #rail,body.nd-standalone #topbar{-webkit-user-select:none;use
 #rail .logo{background:linear-gradient(160deg,#eaf5ff,#c4e2fa)!important;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
 @media (max-width:900px){#rail .logo,#rail .d6brand,#rail .d6h{display:none!important}}
 #rail .logo img{width:84%;height:auto;display:block}
+
+/* ---------------- Noting Desk 8 shell (#nxNav) ---------------- */
+/* EPFO Desk logo in the side menu */
+#nxNav .nxlogo.nd-logo{background:linear-gradient(160deg,#eaf5ff,#c4e2fa);overflow:hidden;padding:0}
+#nxNav .nxlogo img{width:84%;height:auto;display:block}
+/* phone tab bar: five main tabs + More (More opens the side menu) */
+#ndDock{display:none}
+@media (max-width:900px){
+  body.nx #ndDock{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;justify-content:space-around;gap:2px;
+    padding:6px calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+    background:color-mix(in srgb,var(--panel,#fff) 88%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);
+    border-top:1px solid var(--line,#ddd);box-shadow:0 -6px 24px rgba(16,24,40,.08)}
+  #ndDock button{flex:1 1 0;min-width:0;max-width:110px;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:var(--muted,#667);
+    font:inherit;font-size:11px;font-weight:600;letter-spacing:.1px;padding:6px 2px 4px;border-radius:12px;cursor:pointer;-webkit-user-select:none;user-select:none}
+  #ndDock button i{font-style:normal;font-size:22px;line-height:1.1;opacity:.8}
+  #ndDock button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #ndDock button.on{color:var(--accent,#1f4e79);background:color-mix(in srgb,var(--accent,#1f4e79) 11%,transparent)}
+  #ndDock button.on i{opacity:1}
+  #ndDock button:active{transform:scale(.95)}
+  body.nx #mainCol{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
+  body.nx #nxToast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  #nxNav{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+}
+@media print{#ndDock{display:none!important}}

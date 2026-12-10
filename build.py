@@ -35,7 +35,8 @@ head = head.replace('<link rel="icon" type="image/png" href="icons/icon-192.png"
 head = head.replace('content="Noting Desk"', 'content="EPFO Desk"')
 html, n = re.subn(r'<meta name="viewport"[^>]*>', head, html, count=1)
 assert n == 1, 'viewport tag not found'
-html = html.replace('<title>Noting Desk</title>', '<title>EPFO Desk</title>', 1)
+html, n = re.subn(r'<title>Noting Desk[^<]*</title>', '<title>EPFO Desk</title>', html, count=1)
+assert n == 1, 'title tag not found'
 
 tail = (
     f'<!-- ======== EPFO Desk {ver}: iPhone app layer + sync (built by build.py) ======== -->\n'
