@@ -1,6 +1,6 @@
 /* EPFO Desk service worker – keeps the whole app on the phone so it opens without internet.
-   Version 2026.12.03-1326 (changes on every build, which is how the phone learns about an update). */
-const CACHE = 'noting-desk-2026.12.03-1326';
+   Version 2026.12.10-1301 (changes on every build, which is how the phone learns about an update). */
+const CACHE = 'noting-desk-2026.12.10-1301';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/logo-64.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))));

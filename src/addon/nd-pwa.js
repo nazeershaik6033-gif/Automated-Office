@@ -2,7 +2,8 @@
    NOTING DESK · iPHONE APP LAYER
    - installs as a Home-Screen app (manifest + service worker, offline)
    - files are saved through the iOS share sheet (Save to Files / pen drive)
-   - phone bottom bar: 4 main tabs + "More" sheet with every tool
+   - phone bottom bar: 5 main tabs + "More" (in the Noting Desk 8 shell More
+     opens its side menu; in the older shell a sheet with every tool)
    On the office PC (file://) only the phone bar applies; the rest is inert.
    ===================================================================== */
 (function(){
@@ -74,6 +75,19 @@ function moreOpen(){let m=q('#ndMoreS');if(!m){m=document.createElement('div');m
   qa('.nd-tile',m).forEach(t=>t.onclick=()=>{m.classList.remove('on');const b=q('#'+t.dataset.id);if(b)b.click();setTimeout(navMark,50)});
   m.classList.add('on')}
 
+/* ---------------- Noting Desk 8 shell (#nxNav hides #rail): phone tab bar ---------------- */
+/* five main tabs + More; More opens the shell's own side menu, which holds every tool */
+const NXPRI=[['draft','✍️','Draft'],['mx','👥','Members'],['mail','✉️','E-mails'],['circ','📘','Circulars'],['diary','📒','Diary']];
+const nxOn=()=>document.body.classList.contains('nx')&&!!q('#nxNav');
+function dockBuild(){if(!nxOn()||q('#ndDock'))return;const d=document.createElement('nav');d.id='ndDock';d.setAttribute('aria-label','Main tabs');
+  d.innerHTML=NXPRI.map(([k,ic,l])=>`<button type="button" data-k="${k}"><i>${ic}</i><span>${l}</span></button>`).join('')+'<button type="button" data-k="@more" title="All tools"><i>☰</i><span>More</span></button>';
+  qa('button',d).forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='@more'){document.body.classList.add('nx-open');return}
+    const it=q(`#nxNav .nxi[data-k="${k}"]`);if(it)it.click();else{try{ndView(k)}catch(e){}}});
+  document.body.appendChild(d);dockMark();
+  try{new MutationObserver(dockMark).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}}
+function dockMark(){const d=q('#ndDock');if(!d)return;const v=typeof ndCurView!=='undefined'?ndCurView:'';const pri=NXPRI.some(x=>x[0]===v);
+  qa('button',d).forEach(b=>b.classList.toggle('on',b.dataset.k===v||(b.dataset.k==='@more'&&!pri)))}
+
 /* ---------------- "install this app" hint in Safari ---------------- */
 function installHint(){if(!(IOS&&WEB)||SA())return;try{if(localStorage.getItem('nd_inst_hide'))return}catch(e){}
   const b=document.createElement('div');b.id='ndInst';b.className='nd-bar';
@@ -83,11 +97,16 @@ function installHint(){if(!(IOS&&WEB)||SA())return;try{if(localStorage.getItem('
 /* ---------------- brand: EPFO Desk + logo ---------------- */
 function brand(){const lg=q('#rail .logo');if(lg&&!q('img',lg)&&window.ND_LOGO){lg.innerHTML=`<img src="${window.ND_LOGO}" alt="EPFO Desk">`;lg.title='EPFO Desk'}
   const nm=q('#rail .d6nm');if(nm&&!/EPFO Desk/.test(nm.textContent))nm.innerHTML='EPFO Desk<small>offline · synced</small>';
+  /* Noting Desk 8 side menu */
+  const xl=q('#nxNav .nxlogo');if(xl&&!q('img',xl)&&window.ND_LOGO){xl.innerHTML=`<img src="${window.ND_LOGO}" alt="EPFO Desk">`;xl.classList.add('nd-logo');xl.title='EPFO Desk'}
+  const xb=q('#nxNav .nxbt b');if(xb&&xb.textContent!=='EPFO Desk')xb.textContent='EPFO Desk';
+  const xs=q('#nxNav .nxbt small');if(xs&&!/synced/.test(xs.textContent))xs.textContent='offline · synced'+(window.NDX&&NDX.ver?' · v'+NDX.ver:'');
   if(document.title!=='EPFO Desk')document.title='EPFO Desk'}
 function boot(){brand();setTimeout(brand,800);setTimeout(brand,2500);if(SA())document.body.classList.add('nd-standalone');if(WEB)document.body.classList.add('nd-web');
   navBuild();setTimeout(navBuild,1500);   /* the dock is rebuilt once the app has loaded */
+  dockBuild();setTimeout(dockBuild,1500);
   try{const mo=new MutationObserver(navMark);mo.observe(q('#rail'),{subtree:true,attributes:true,attributeFilter:['class']})}catch(e){}
   setTimeout(installHint,2500)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
-window.NDPWA={IOS,WEB,standalone:SA,more:moreOpen};
+window.NDPWA={IOS,WEB,standalone:SA,more:()=>{if(nxOn())document.body.classList.add('nx-open');else moreOpen()}};
 })();

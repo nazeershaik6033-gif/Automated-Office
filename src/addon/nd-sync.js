@@ -239,6 +239,15 @@ function close(){qrStop();camStop();const m=q('#nsMask');if(m)m.classList.remove
 /* ---------------- the Sync button ---------------- */
 function button(){const rail=q('#rail');if(!rail||q('#mSync'))return;const b=document.createElement('button');b.id='mSync';b.type='button';b.title='Sync, backup & restore – iPhone / PC, pen drive, Excel or QR codes';
   b.innerHTML='<i>🔄</i><span>Sync</span><b class="d6t">Sync, backup &amp; restore</b>';b.onclick=open;const sp=q('#rail .sp');rail.insertBefore(b,sp?sp.nextSibling:null)}
+/* Noting Desk 8 side menu (#nxNav): Settings ▸ right after "Pen drive & backup" */
+function nxItem(){const nav=q('#nxNav');if(!nav||q('#nxSyncI'))return;const at=q('#nxNav [data-k="@sync"]');const b=document.createElement('button');b.type='button';b.id='nxSyncI';b.className='nxi';
+  b.title='Sync, backup & restore – iPhone / PC, pen drive, Excel or QR codes';b.innerHTML='<span class="ic">🔄</span><span class="lb">Sync iPhone ⇄ PC</span>';
+  b.onclick=()=>{document.body.classList.remove('nx-open');open()};if(at)at.after(b);else{const sc=q('#nxNav .nxscroll');if(!sc)return;sc.appendChild(b)}}
+/* Noting Desk 8 "Pen drive & backup" panel: a way across to this one */
+function nxPanelLink(){const mo=new MutationObserver(()=>{const p=q('body>.nxsync');if(!p||q('#nsNx',p))return;const d=document.createElement('p');d.id='nsNx';d.className='nxhint';d.style.margin='10px 4px 0';
+    d.innerHTML='📱 iPhone or another PC: <button class="nxb sm" type="button">🔄 Sync file or QR codes</button>';
+    q('button',d).onclick=()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));p.remove();open()};p.appendChild(d)});
+  mo.observe(document.body,{childList:true})}
 /* ---------------- the app's other backup / restore places lead here too ---------------- */
 function crossLinks(){
   /* Restore in Switch PC, in its banner and in Automate: any file – Excel or JSON */
@@ -252,7 +261,8 @@ function crossLinks(){
   const m0=q('#d8Mdl');if(m0)hookD8(m0);else{const mo=new MutationObserver(()=>{const m=q('#d8Mdl');if(m){mo.disconnect();hookD8(m)}});mo.observe(document.body,{childList:true})}}
 function autoLink(){const bk=q('#aBk');const card=bk&&bk.closest('.acard');if(!card||q('#nsAuto',card))return;const p=document.createElement('p');p.id='nsAuto';p.className='hint';p.style.margin='8px 0 0';
   p.innerHTML='<b>Restore</b> also opens Excel backups (.xlsx) and sync files. For the iPhone, QR codes or an Excel copy: <button class="btn sm" type="button">🔄 Sync, backup &amp; restore</button>';q('button',p).onclick=open;card.appendChild(p)}
-function boot(){button();link();crossLinks();try{if(ndCurView==='auto')autoLink()}catch(e){}
+function boot(){button();nxItem();setTimeout(nxItem,1500);nxPanelLink();link();crossLinks();try{if(ndCurView==='auto')autoLink()}catch(e){}
+  try{if(typeof ACTS!=='undefined'&&Array.isArray(ACTS)&&!ACTS.some(a=>a[1]==='Sync, backup & restore'))ACTS.push(['🔄','Sync, backup & restore','sync file or QR codes with the iPhone / another PC','sync backup restore excel iphone phone pc qr pendrive pen drive transfer',open])}catch(e){}
   /* the global search / command list also opens it */
   try{if(Array.isArray(window.NDCMDS))NDCMDS.push(['🔄','Sync, backup & restore','pen drive, Excel backup or QR codes with the iPhone / PC','sync backup restore excel iphone phone pc qr pendrive pen drive transfer',open])}catch(e){}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();

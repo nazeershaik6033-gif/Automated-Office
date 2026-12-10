@@ -253,10 +253,19 @@ function tab(){const rail=q('#rail');if(!rail||q('#mMx'))return;
   const b=document.createElement('button');b.id='mMx';b.type='button';b.dataset.v='mx';b.title='Members – search your Excel sheets';b.innerHTML='<i>👥</i><span>Excel</span><b class="d6t">Members · Excel sheets</b><em class="d6c"></em>';
   b.onclick=()=>{ndView('mx');setTimeout(()=>{if(window.innerWidth>900)q('#mmQ').focus()},40)};
   const note=q('#mNote');if(note&&note.parentNode)note.parentNode.insertBefore(b,note.nextSibling);else rail.insertBefore(b,rail.firstChild)}
+/* Noting Desk 8 side menu (#nxNav): Library ▸ right after "Members & ledgers" */
+function nxItem(){const nav=q('#nxNav');if(!nav||q('#nxNav [data-k="mx"]'))return;const at=q('#nxNav [data-k="mem"]')||q('#nxNav .nxi[data-k]');if(!at)return;
+  const b=document.createElement('button');b.type='button';b.className='nxi';b.dataset.k='mx';b.title='Members – search your Excel sheets by member number, UAN or name';
+  b.innerHTML='<span class="ic">👥</span><span class="lb">Members · Excel</span><span class="bd" data-bd="mx" hidden></span>';
+  b.onclick=()=>{document.body.classList.remove('nx-open');ndView('mx');setTimeout(()=>{if(window.innerWidth>900)q('#mmQ').focus()},40)};
+  at.after(b);b.classList.toggle('on',typeof ndCurView!=='undefined'&&ndCurView==='mx')}
 function dockFix(){/* the dock re-orders its own tabs; keep Members right after Draft */const b=q('#mMx'),n=q('#mNote');if(b&&n&&b.previousElementSibling!==n)n.parentNode.insertBefore(b,n.nextSibling);
-  const c=q('#mMx .d6c');if(c&&IX)c.textContent=String([...IX.by.keys()].filter(k=>k[0]!=='?').length||'')}
+  const c=q('#mMx .d6c');if(c&&IX)c.textContent=String([...IX.by.keys()].filter(k=>k[0]!=='?').length||'');
+  nxItem()}
 
-async function boot(){view();tab();
+async function boot(){view();tab();nxItem();
+  /* Ctrl K search: "Go to" list */
+  try{if(typeof ACTS!=='undefined'&&Array.isArray(ACTS)&&!ACTS.some(a=>a[1]==='Members · Excel sheets'))ACTS.push(['👥','Members · Excel sheets','search your Excel sheets – 787, 4566/787, UAN or name','members excel sheets member search uan ack ppo',()=>ndView('mx')])}catch(e){}
   DB=await idb();BOOKS=(await bAll())||[];TOMB=(await mGet('tomb'))||[];reindex();draw();dockFix();
   setTimeout(dockFix,1600);setTimeout(()=>{scanFolder(false);dockFix()},4000);
   setInterval(()=>{if(!document.hidden)scanFolder(false)},60000);

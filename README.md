@@ -8,8 +8,8 @@ This repository turns it into:
 
 | | What | Where |
 |---|---|---|
-| 📱 **iPhone app** | Installs from Safari to the Home Screen and then runs **fully offline**. Every module is included, with a phone layout: main tabs (Draft, Members, E-mails, Circulars, Diary), a **More** sheet with all tools, dark mode and share-to-Files. | `docs/index.html`, served by GitHub Pages |
-| 🖥️ **Office PC file** | The same `Noting_Desk.html` you use today, plus **👥 Members** and a **🔄 Sync** button. The file name stays the same. | `docs/Noting_Desk.html` (or **Sync ▸ Save Noting_Desk.html** inside the iPhone app) |
+| 📱 **iPhone app** | Installs from Safari to the Home Screen and then runs **fully offline**. Every module is included, with a phone layout: main tabs (Draft, Members, E-mails, Circulars, Diary), **More** for the full menu, dark mode and share-to-Files. | `docs/index.html`, served by GitHub Pages |
+| 🖥️ **Office PC file** | The same `Noting_Desk.html` you use today (Noting Desk 8), plus **👥 Members · Excel** and **🔄 Sync iPhone ⇄ PC** in the side menu. The file name stays the same. | `docs/Noting_Desk.html` (or **Sync ▸ Save Noting_Desk.html** inside the iPhone app) |
 
 The office PC needs **no internet**. Your data never goes to GitHub or any server; it stays in the PC's browser and on the iPhone. GitHub only hosts the app code.
 
@@ -26,7 +26,7 @@ The office PC needs **no internet**. Your data never goes to GitHub or any serve
 1. Open the link **in Safari**. Other browsers on iPhone cannot install apps.
 2. Tap **Share ⬆︎ ▸ Add to Home Screen ▸ Add**.
 3. Open **EPFO Desk** from the Home Screen once while you're online. From then on it works with no internet at all.
-4. To bring your existing data in, tap **More ▸ 🔄 Sync ▸ Open sync / backup file** and pick a `NotingDesk_backup_*.json` or a sync file from Files or your pen drive.
+4. To bring your existing data in, tap **More ▸ 🔄 Sync iPhone ⇄ PC ▸ Open sync / backup file** and pick a `NotingDesk_backup_*.json` or a sync file from Files or your pen drive.
 
 Updates: when a new version is published, the app shows **"A new version is ready – Update now"** the next time it's opened online.
 
@@ -41,7 +41,7 @@ PoHW Desk (`PoHW_Desk.html`) stays as a separate file on the PC. Its cases still
 
 ## 4. Members – search your Excel sheets
 
-Open **👥 Members** and type a member number. On the PC this tab is labelled **👥 Excel**, next to the Noting Desk's own **👤 Members & ledgers**, which reads EPFO ledger PDFs.
+Open **👥 Members** (on the PC: side menu **Library ▸ 👥 Members · Excel**) and type a member number. It sits next to the Noting Desk's own **👤 Members & ledgers**, which reads EPFO ledger PDFs. **Ctrl K ▸ "excel"** opens it too.
 
 | You type | It finds |
 |---|---|
@@ -98,7 +98,7 @@ The built-in model (`src/addon/nd-model.json`) holds **generic EPFO words only**
 
 ## 6. Backup, restore and sync: one place, one kind of data
 
-Open **🔄 Sync**. On the PC it's in the left bar; on the iPhone it's under **More**. The panel is called **Sync, backup & restore**. It joins up every backup the app has:
+Open **🔄 Sync iPhone ⇄ PC**. It's in the side menu under **Settings**, right after Noting Desk 8's own **💾 Pen drive & backup** (that panel also has a link to it), and in **Ctrl K**. On the iPhone it's under **More**. The panel is called **Sync, backup & restore**. It joins up every backup the app has:
 
 | Made by | File | What it holds |
 |---|---|---|
@@ -158,5 +158,7 @@ python3 build.py
 ```
 
 To update the base app, replace `src/Noting_Desk_base.html` with the newer PC file and rebuild. The add-ons are injected before `</body>` and don't modify the original code.
+
+The base is now **Noting Desk 8**, whose side menu (`#nxNav`) replaces the old left bar (`#rail`, still present but hidden). The add-ons add their entries to both, so they work with either shell: `nd-members.js` and `nd-sync.js` add menu items and Ctrl K actions (`ACTS`), and on phones `nd-pwa.js` adds a bottom tab bar (`#ndDock`) whose **More** opens the side menu.
 
 The sync file uses the same format as the app's own full backup (`app: "NotingDesk", v: 4`) plus a `sync` block, so any Noting Desk version that can restore a backup can read it.
